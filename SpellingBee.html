@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>Spelling Bee 英文拼字學習機</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    :root {
+      --yellow: #ffe066;
+      --blue: #4dabf7;
+      --blue-dark: #1c7ed6;
+      --pink: #ff8787;
+      --green: #51cf66;
+      --bg-light: #fff9db;
+      --text-dark: #343a40;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+      color: var(--text-dark);
+    }
+
+    .app-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+      color: var(--blue-dark);
+    }
+
+    .subtitle {
+      text-align: center;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      color: #555;
+    }
+
+    /* 控制列 */
+    .control-panel {
+      background: var(--bg-light);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto;
+      gap: 8px 12px;
+      margin-bottom: 14px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .control-group label {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    select, button, input[type="text"] {
+      font: inherit;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #ced4da;
+      outline: none;
+    }
+
+    select:focus,
+    input[type="text"]:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(77,171,247,0.3);
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      cursor: pointer;
+      transition: transform 0.05s ease, box-shadow 0.05s ease, background 0.2s ease;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.18);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--blue-dark);
+      border: 1px solid var(--blue);
+    }
+
+    .btn-round {
+      border-radius: 999px;
+      padding-inline: 14px;
+    }
+
+    .btn-small {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .word-counter {
+      font-size: 0.85rem;
+      color: #666;
+      text-align: right;
+      margin-top: 2px;
+    }
+
+    /* Tabs */
+    .tab-buttons {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tab-button {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      background: #fff3bf;
+      color: #7950f2;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.08);
+      font-size: 0.95rem;
+    }
+
+    .tab-button.active {
+      background: #ffe066;
+      color: #212529;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+    }
+
+    .tab-content {
+      display: none;
+      margin-top: 14px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 16px 14px 18px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+      min-height: 210px;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* 模式 A：大單字卡 */
+    .big-card {
+      text-align: center;
+    }
+
+    .big-word {
+      font-size: 2.4rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: 2px;
+      word-break: break-word;
+    }
+
+    .syllables {
+      margin-top: 6px;
+      font-size: 1rem;
+      color: #555;
+    }
+
+    .meaning {
+      margin-top: 4px;
+      font-size: 1.05rem;
+      color: #333;
+    }
+
+    .sentence {
+      margin-top: 6px;
+      font-size: 0.95rem;
+      color: #666;
+    }
+
+    .mode-a-buttons {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 模式 B：積木 */
+    .mode-b-content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .hint-box {
+      background: #e7f5ff;
+      border-radius: 12px;
+      padding: 8px 10px;
+      width: 100%;
+      max-width: 360px;
+      font-size: 0.95rem;
+    }
+
+    .block-area {
+      margin-top: 6px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .letter-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .letter-btn {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 10px;
+      border: none;
+      background: var(--yellow);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.15);
+    }
+
+    .letter-btn:disabled {
+      background: #dee2e6;
+      color: #868e96;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    .current-answer {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fff9db;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+    }
+
+    /* 模式 C：聽寫 */
+    .mode-c-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .typing-input {
+      width: 100%;
+      max-width: 260px;
+      text-align: center;
+      font-size: 1.1rem;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 2px solid #ced4da;
+    }
+
+    .typing-input:focus {
+      border-color: var(--blue);
+    }
+
+    /* 提示訊息 */
+    .message {
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .message-success {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .message-error {
+      color: var(--pink);
+      font-weight: 600;
+    }
+
+    .small-note {
+      font-size: 0.8rem;
+      color: #868e96;
+      margin-top: 4px;
+    }
+
+    /* 音節與母音顏色 */
+    .vowel {
+      color: #e03131;
+    }
+
+    .consonant {
+      color: #1971c2;
+    }
+
+    /* 響應式 */
+    @media (max-width: 720px) {
+      .control-panel {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      .big-word {
+        font-size: 2rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .control-panel {
+        padding: 10px;
+      }
+      .tab-content {
+        padding: 12px;
+      }
+      .big-word {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <h1>Spelling Bee 英文拼字學習機</h1>
+    <div class="subtitle">選擇關卡、挑選語音，透過三種模式一起練習英文拼字！</div>
+
+    <!-- 控制列：Level / 語音 / 上一個下一個 -->
+    <div class="control-panel">
+      <div class="control-group">
+        <label for="levelSelect">學習關卡：</label>
+        <select id="levelSelect"></select>
+      </div>
+
+      <div class="control-group">
+        <label for="voiceSelect">語音：</label>
+        <select id="voiceSelect"></select>
+      </div>
+
+      <div class="control-group">
+        <label>發音：</label>
+        <button id="btnSpeak" class="btn btn-primary btn-round btn-small">播放單字</button>
+        <span class="small-note">若沒聲音，請先點一下這顆按鈕喚醒語音。</span>
+      </div>
+
+      <div class="nav-buttons">
+        <button id="btnPrev" class="btn btn-secondary btn-round btn-small">← 上一個</button>
+        <button id="btnNext" class="btn btn-primary btn-round btn-small">下一個 →</button>
+      </div>
+    </div>
+    <div class="word-counter" id="wordCounter"></div>
+
+    <!-- Tabs -->
+    <div class="tab-buttons">
+      <button class="tab-button active" data-mode="A">模式 A｜學習</button>
+      <button class="tab-button" data-mode="B">模式 B｜積木</button>
+      <button class="tab-button" data-mode="C">模式 C｜聽寫</button>
+    </div>
+
+    <!-- 模式 A 內容 -->
+    <div class="tab-content active" id="modeA">
+      <div class="big-card">
+        <div class="big-word" id="bigWord"></div>
+        <div class="syllables" id="syllableArea"></div>
+        <div class="meaning" id="meaningA"></div>
+        <div class="sentence" id="sentenceA"></div>
+        <div class="mode-a-buttons">
+          <button id="btnToggleSyllable" class="btn btn-secondary btn-round btn-small">
+            顯示音節
+          </button>
+          <button id="btnSpeakA" class="btn btn-primary btn-round btn-small">再聽一次</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模式 B 內容 -->
+    <div class="tab-content" id="modeB">
+      <div class="mode-b-content">
+        <div class="hint-box">
+          <div id="meaningB"></div>
+          <div class="small-note">聽聲音＋看中文，再用下面的字母積木拼出正確單字。</div>
+        </div>
+        <button id="btnSpeakB" class="btn btn-primary btn-round btn-small">播放單字發音</button>
+
+        <div class="block-area">
+          <div class="current-answer" id="currentAnswerB"></div>
+          <div class="letter-buttons" id="letterButtons"></div>
+          <div>
+            <button id="btnClearB" class="btn btn-secondary btn-round btn-small">重來一次</button>
+          </div>
+          <div id="messageB" class="message"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模式 C 內容 -->
+    <div class="tab-content" id="modeC">
+      <div class="mode-c-content">
+        <div class="hint-box">
+          <div id="meaningC"></div>
+          <div class="small-note">只聽聲音＋看中文提示，用鍵盤打出完整單字。</div>
+        </div>
+        <button id="btnSpeakC" class="btn btn-primary btn-round btn-small">播放單字發音</button>
+        <input type="text" id="inputC" class="typing-input" placeholder="在這裡輸入英文單字">
+        <button id="btnCheckC" class="btn btn-secondary btn-round btn-small">檢查答案</button>
+        <div id="messageC" class="message"></div>
+      </div>
+    </div>
+
+    <div id="speechWarning" class="small-note" style="margin-top: 10px; text-align: center;"></div>
+  </div>
+
+  <script>
+    // ====== 單字資料 ======
+    const WORDS = [
+      {
+        word: "apple",
+        syllables: ["ap", "ple"],
+        meaning: "蘋果",
+        sentence: "This is an apple."
+      },
+      {
+        word: "banana",
+        syllables: ["ba", "na", "na"],
+        meaning: "香蕉",
+        sentence: "I eat a banana every day."
+      },
+      {
+        word: "family",
+        syllables: ["fam", "i", "ly"],
+        meaning: "家庭",
+        sentence: "My family is big."
+      },
+      {
+        word: "student",
+        syllables: ["stu", "dent"],
+        meaning: "學生",
+        sentence: "He is a good student."
+      },
+      {
+        word: "teacher",
+        syllables: ["teach", "er"],
+        meaning: "老師",
+        sentence: "The teacher is kind."
+      },
+      {
+        word: "animal",
+        syllables: ["an", "i", "mal"],
+        meaning: "動物",
+        sentence: "The lion is a strong animal."
+      },
+      {
+        word: "picture",
+        syllables: ["pic", "ture"],
+        meaning: "圖片；圖畫",
+        sentence: "I like this picture."
+      },
+      {
+        word: "library",
+        syllables: ["li", "bra", "ry"],
+        meaning: "圖書館",
+        sentence: "We study in the library."
+      },
+      {
+        word: "hospital",
+        syllables: ["hos", "pi", "tal"],
+        meaning: "醫院",
+        sentence: "She works in a hospital."
+      },
+      {
+        word: "breakfast",
+        syllables: ["break", "fast"],
+        meaning: "早餐",
+        sentence: "We have rice for breakfast."
+      },
+      {
+        word: "computer",
+        syllables: ["com", "pu", "ter"],
+        meaning: "電腦",
+        sentence: "I use a computer at school."
+      },
+      {
+        word: "vacation",
+        syllables: ["va", "ca", "tion"],
+        meaning: "假期；假日",
+        sentence: "We go to the beach on vacation."
+      },
+      {
+        word: "country",
+        syllables: ["coun", "try"],
+        meaning: "國家",
+        sentence: "Taiwan is my country."
+      },
+      {
+        word: "history",
+        syllables: ["his", "to", "ry"],
+        meaning: "歷史",
+        sentence: "I read a book about history."
+      },
+      {
+        word: "weather",
+        syllables: ["wea", "ther"],
+        meaning: "天氣",
+        sentence: "The weather is hot today."
+      },
+      {
+        word: "problem",
+        syllables: ["prob", "lem"],
+        meaning: "問題",
+        sentence: "I have a math problem."
+      },
+      {
+        word: "mistake",
+        syllables: ["mis", "take"],
+        meaning: "錯誤",
+        sentence: "I made a mistake."
+      },
+      {
+        word: "important",
+        syllables: ["im", "por", "tant"],
+        meaning: "重要的",
+        sentence: "It is important to sleep well."
+      },
+      {
+        word: "science",
+        syllables: ["sci", "ence"],
+        meaning: "科學",
+        sentence: "Science is fun."
+      },
+      {
+        word: "example",
+        syllables: ["ex", "am", "ple"],
+        meaning: "例子",
+        sentence: "This is an example."
+      }
+    ];
+
+    // ====== 全域狀態 ======
+    let currentLevel = "all";       // "all" 或數字字串 "1", "2", ...
+    let currentWordIndex = 0;
+    let currentWordList = WORDS.slice();
+    let showSyllables = false;
+
+    // 語音相關
+    let availableVoices = [];
+    let selectedVoiceName = null;
+
+    // DOM 參照
+    const levelSelect   = document.getElementById("levelSelect");
+    const voiceSelect   = document.getElementById("voiceSelect");
+    const btnPrev       = document.getElementById("btnPrev");
+    const btnNext       = document.getElementById("btnNext");
+    const btnSpeak      = document.getElementById("btnSpeak");
+    const wordCounterEl = document.getElementById("wordCounter");
+    const speechWarning = document.getElementById("speechWarning");
+
+    // 模式 A DOM
+    const bigWordEl      = document.getElementById("bigWord");
+    const syllableAreaEl = document.getElementById("syllableArea");
+    const meaningAEl     = document.getElementById("meaningA");
+    const sentenceAEl    = document.getElementById("sentenceA");
+    const btnToggleSyl   = document.getElementById("btnToggleSyllable");
+    const btnSpeakA      = document.getElementById("btnSpeakA");
+
+    // 模式 B DOM
+    const meaningBEl     = document.getElementById("meaningB");
+    const btnSpeakB      = document.getElementById("btnSpeakB");
+    const letterButtonsEl= document.getElementById("letterButtons");
+    const currentAnswerBEl = document.getElementById("currentAnswerB");
+    const btnClearB      = document.getElementById("btnClearB");
+    const messageBEl     = document.getElementById("messageB");
+
+    // 模式 C DOM
+    const meaningCEl   = document.getElementById("meaningC");
+    const btnSpeakC    = document.getElementById("btnSpeakC");
+    const inputC       = document.getElementById("inputC");
+    const btnCheckC    = document.getElementById("btnCheckC");
+    const messageCEl   = document.getElementById("messageC");
+
+    // Tabs
+    const tabButtons = document.querySelectorAll(".tab-button");
+    const tabContents = document.querySelectorAll(".tab-content");
+
+    // ====== 工具函式 ======
+
+    // 根據 Level 把單字分組：每 10 個一組
+    function updateWordListByLevel() {
+      const totalLevels = Math.ceil(WORDS.length / 10);
+      if (currentLevel === "all") {
+        currentWordList = WORDS.slice();
+      } else {
+        const levelNumber = parseInt(currentLevel, 10);
+        const start = (levelNumber - 1) * 10;
+        const end = start + 10;
+        currentWordList = WORDS.slice(start, end);
+      }
+      // 避免 index 超出
+      if (currentWordIndex >= currentWordList.length) {
+        currentWordIndex = 0;
+      }
+      updateWordUI();
+    }
+
+    // 初始化 Level 下拉選單
+    function initLevelSelect() {
+      const totalLevels = Math.ceil(WORDS.length / 10);
+      levelSelect.innerHTML = "";
+
+      const optionAll = document.createElement("option");
+      optionAll.value = "all";
+      optionAll.textContent = `全部單字 (${WORDS.length})`;
+      levelSelect.appendChild(optionAll);
+
+      for (let i = 1; i <= totalLevels; i++) {
+        const start = (i - 1) * 10 + 1;
+        const end = Math.min(i * 10, WORDS.length);
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `Level ${i}（第 ${start}～${end} 個單字）`;
+        levelSelect.appendChild(opt);
+      }
+
+      levelSelect.value = "all";
+    }
+
+    // 將字母著色：母音紅色、子音藍色
+    function colorizeWord(word) {
+      const vowels = ["a", "e", "i", "o", "u"];
+      let html = "";
+      for (let ch of word) {
+        const lower = ch.toLowerCase();
+        if (/[a-z]/i.test(ch)) {
+          if (vowels.includes(lower)) {
+            html += `<span class="vowel">${ch}</span>`;
+          } else {
+            html += `<span class="consonant">${ch}</span>`;
+          }
+        } else {
+          // 不是英文字母就原樣顯示
+          html += ch;
+        }
+      }
+      return html;
+    }
+
+    // Fisher-Yates 洗牌
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // 取得目前的單字物件
+    function getCurrentWordObj() {
+      if (currentWordList.length === 0) return null;
+      return currentWordList[currentWordIndex];
+    }
+
+    // 更新畫面上所有模式的內容
+    function updateWordUI() {
+      const obj = getCurrentWordObj();
+      if (!obj) return;
+
+      // 顯示目前是第幾個單字
+      const globalIndex = WORDS.indexOf(obj);
+      wordCounterEl.textContent = `目前單字：第 ${globalIndex + 1} 個 / 共 ${WORDS.length} 個`;
+
+      // 模式 A
+      bigWordEl.innerHTML = colorizeWord(obj.word);
+      meaningAEl.textContent = `中文：${obj.meaning}`;
+      sentenceAEl.textContent = `例句：${obj.sentence}`;
+      updateSyllableDisplay();
+
+      // 模式 B
+      meaningBEl.textContent = `中文：${obj.meaning}`;
+      resetModeB();
+
+      // 模式 C
+      meaningCEl.textContent = `中文：${obj.meaning}`;
+      resetModeC();
+    }
+
+    // 音節顯示或隱藏
+    function updateSyllableDisplay() {
+      const obj = getCurrentWordObj();
+      if (!obj) return;
+      if (showSyllables) {
+        syllableAreaEl.textContent = "音節：" + obj.syllables.join(" · ");
+        btnToggleSyl.textContent = "隱藏音節";
+      } else {
+        syllableAreaEl.textContent = "";
+        btnToggleSyl.textContent = "顯示音節";
+      }
+    }
+
+    // ====== 模式 B：積木 ======
+    let currentAnswerB = "";
+
+    function resetModeB() {
+      const obj = getCurrentWordObj();
+      if (!obj) return;
+
+      currentAnswerB = "";
+      currentAnswerBEl.textContent = "";
+      messageBEl.textContent = "";
+      messageBEl.className = "message";
+
+      // 建立打散的字母按鈕
+      letterButtonsEl.innerHTML = "";
+      const letters = obj.word.split("");
+      const shuffled = shuffleArray(letters);
+      shuffled.forEach((ch, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = ch;
+        btn.className = "letter-btn";
+        btn.dataset.letterIndex = idx;
+        btn.addEventListener("click", () => {
+          currentAnswerB += ch;
+          currentAnswerBEl.textContent = currentAnswerB;
+          btn.disabled = true;
+          checkModeBAnswerIfComplete();
+        });
+        letterButtonsEl.appendChild(btn);
+      });
+    }
+
+    function checkModeBAnswerIfComplete() {
+      const obj = getCurrentWordObj();
+      if (!obj) return;
+      if (currentAnswerB.length === obj.word.length) {
+        const correct = currentAnswerB.toLowerCase() === obj.word.toLowerCase();
+        if (correct) {
+          messageBEl.textContent = "太棒了！拼對了！🎉";
+          messageBEl.className = "message message-success";
+        } else {
+          messageBEl.textContent = `再試一次喔～ 正確拼法是「${obj.word}」。`;
+          messageBEl.className = "message message-error";
+        }
+      }
+    }
+
+    // ====== 模式 C：聽寫 ======
+    function resetModeC() {
+      inputC.value = "";
+      messageCEl.textContent = "";
+      messageCEl.className = "message";
+    }
+
+    function checkModeCAnswer() {
+      const obj = getCurrentWordObj();
+      if (!obj) return;
+      const input = inputC.value.trim();
+      if (!input) {
+        messageCEl.textContent = "先試著打打看單字喔～";
+        messageCEl.className = "message message-error";
+        return;
+      }
+      if (input.toLowerCase() === obj.word.toLowerCase()) {
+        messageCEl.textContent = "太棒了！完全正確！👍";
+        messageCEl.className = "message message-success";
+      } else {
+        messageCEl.textContent = `再加油！正確拼法是「${obj.word}」。`;
+        messageCEl.className = "message message-error";
+      }
+    }
+
+    // ====== 語音相關 ======
+    function initSpeechSynthesis() {
+      if (!("speechSynthesis" in window)) {
+        speechWarning.textContent = "⚠️ 目前瀏覽器不支援語音朗讀 (speechSynthesis)。你仍然可以使用拼字練習功能。";
+        return;
+      }
+
+      speechWarning.textContent = "";
+      populateVoiceList();
+
+      // 某些瀏覽器需要監聽 voiceschanged 才會更新語音清單
+      window.speechSynthesis.onvoiceschanged = () => {
+        populateVoiceList();
+      };
+    }
+
+    function populateVoiceList() {
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) {
+        // 可能需要等一下，使用者按下播放後瀏覽器才真正載入
+        return;
+      }
+      availableVoices = voices;
+      voiceSelect.innerHTML = "";
+
+      let defaultIndex = 0;
+
+      voices.forEach((voice, index) => {
+        const option = document.createElement("option");
+        option.value = voice.name;
+        option.textContent = `${voice.name} (${voice.lang})` + (voice.default ? " ★" : "");
+        voiceSelect.appendChild(option);
+
+        const nameLower = voice.name.toLowerCase();
+        const langLower = voice.lang.toLowerCase();
+
+        // 優先選 English / Google US
+        if (
+          nameLower.includes("google us") ||
+          nameLower.includes("english") ||
+          langLower.startsWith("en")
+        ) {
+          defaultIndex = index;
+        }
+      });
+
+      voiceSelect.selectedIndex = defaultIndex;
+      selectedVoiceName = voiceSelect.value;
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+
+      const synth = window.speechSynthesis;
+      if (synth.speaking) {
+        synth.cancel();
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+
+      if (availableVoices && availableVoices.length > 0 && selectedVoiceName) {
+        const voice = availableVoices.find(v => v.name === selectedVoiceName);
+        if (voice) {
+          utterance.voice = voice;
+          utterance.lang = voice.lang;
+        } else {
+          // 沒找到選取的語音就交給瀏覽器自己決定
+        }
+      } else {
+        // 尚未取得語音清單的情況
+      }
+
+      utterance.rate = 0.9;
+      utterance.pitch = 1.0;
+      synth.speak(utterance);
+    }
+
+    function speakCurrentWord() {
+      const obj = getCurrentWordObj();
+      if (!obj) return;
+      speak(obj.word);
+    }
+
+    // ====== 事件綁定 ======
+    function setupEventListeners() {
+      levelSelect.addEventListener("change", () => {
+        currentLevel = levelSelect.value;
+        currentWordIndex = 0;
+        updateWordListByLevel();
+      });
+
+      voiceSelect.addEventListener("change", () => {
+        selectedVoiceName = voiceSelect.value;
+      });
+
+      btnPrev.addEventListener("click", () => {
+        if (currentWordList.length === 0) return;
+        currentWordIndex = (currentWordIndex - 1 + currentWordList.length) % currentWordList.length;
+        updateWordUI();
+      });
+
+      btnNext.addEventListener("click", () => {
+        if (currentWordList.length === 0) return;
+        currentWordIndex = (currentWordIndex + 1) % currentWordList.length;
+        updateWordUI();
+      });
+
+      btnSpeak.addEventListener("click", speakCurrentWord);
+      btnSpeakA.addEventListener("click", speakCurrentWord);
+      btnSpeakB.addEventListener("click", speakCurrentWord);
+      btnSpeakC.addEventListener("click", speakCurrentWord);
+
+      btnToggleSyl.addEventListener("click", () => {
+        showSyllables = !showSyllables;
+        updateSyllableDisplay();
+      });
+
+      btnClearB.addEventListener("click", () => {
+        resetModeB();
+      });
+
+      btnCheckC.addEventListener("click", () => {
+        checkModeCAnswer();
+      });
+
+      inputC.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          checkModeCAnswer();
+        }
+      });
+
+      // Tab 切換
+      tabButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.mode;
+
+          tabButtons.forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          tabContents.forEach(content => {
+            if (content.id === "mode" + mode) {
+              content.classList.add("active");
+            } else {
+              content.classList.remove("active");
+            }
+          });
+        });
+      });
+    }
+
+    // ====== 初始化 ======
+    window.addEventListener("DOMContentLoaded", () => {
+      initLevelSelect();
+      updateWordListByLevel();
+      setupEventListeners();
+      initSpeechSynthesis();
+    });
+  </script>
+</body>
+</html>
